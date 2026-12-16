@@ -171,7 +171,8 @@ the *N*th key under `layers`. Key geometry comes from, in order:
 
 1. `layout.qmk_info_json` pointing at a **local** QMK `info.json` (relative to
    the YAML), with `x`, `y`, `w`, `h`, and rotation;
-2. `layout.ortho_layout` with integer `rows`, `columns`, `thumbs`, and `split`;
+2. `layout.ortho_layout` with integer `rows`, `columns`, `thumbs`, and `split`,
+   up to 256 keys in total;
 3. otherwise a guess from the key count: a split `3×C+T` or `4×C+T` grid (42 keys
    → 3×6+3 like a Corne, 36 → 3×5+3, 34 → 3×5+2), else a plain 12- or
    10-column grid.

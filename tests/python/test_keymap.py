@@ -105,6 +105,37 @@ class ErrorsTest(unittest.TestCase):
     def test_unsupported_ortho(self):
         self.assertCode(self.write("layout: {ortho_layout: {rows: 3, columns: 5, thumbs: MIT}}\nlayers: {a: [x]}\n"), "unsupported_layout")
 
+    def test_ortho_dimensions_are_capped_before_allocation(self):
+        huge = "layout: {ortho_layout: {%s}}\nlayers: {a: [x]}\n"
+        self.assertCode(self.write(huge % "rows: 1000000000, columns: 1000000000"), "too_many_keys")
+        self.assertCode(self.write(huge % "split: true, rows: 1000000000, columns: 1000000000, thumbs: 3"), "too_many_keys")
+        self.assertCode(self.write(huge % "split: true, rows: 1, columns: 1, thumbs: 1000000000"), "too_many_keys")
+        self.assertCode(self.write(huge % "rows: 3, columns: 5, thumbs: -1"), "unsupported_layout")
+
+    def test_ortho_at_the_key_limit_still_loads(self):
+        model = keymap.load_keymap(self.write("layout: {ortho_layout: {rows: 16, columns: 16}}\nlayers: {a: [x]}\n"), {})
+        self.assertEqual(len(model["geometry"]["keys"]), keymap.MAX_KEYS)
+
+    def test_aliased_rows_cannot_amplify_a_layer(self):
+        row = "r: &r [%s]\n" % ", ".join(["x"] * 1000)
+        layer = "layers:\n  a: [%s]\n" % ", ".join(["*r"] * 5000)
+        model = keymap.load_keymap(self.write(row + layer), {})
+        self.assertEqual(len(model["layers"][0]["keys"]), keymap.MAX_KEYS)
+        # The cap must apply while copying, not by slicing the expanded list.
+        shared = ["x"] * 1000
+        self.assertEqual(len(keymap._flatten([shared] * 5000)), keymap.MAX_KEYS)
+
+    def test_aliased_legend_is_not_expanded(self):
+        # Ten levels of ten aliases each: str() would build ~10^10 entries.
+        lines = ["l0: &l0 [x, x, x, x, x, x, x, x, x, x]"]
+        for level in range(1, 10):
+            lines.append("l%d: &l%d [%s]" % (level, level, ", ".join(["*l%d" % (level - 1)] * 10)))
+        lines.append("layers:\n  a: [{t: *l9, h: *l9}, *l9]")
+        model = keymap.load_keymap(self.write("\n".join(lines) + "\n"), {})
+        keys = model["layers"][0]["keys"]
+        self.assertEqual((keys[0]["t"], keys[0]["h"]), ("", ""))
+        self.assertLessEqual(len(keys), keymap.MAX_KEYS)
+
     def test_bad_qmk_json(self):
         self.assertCode(self.write("layout: {qmk_info_json: missing.json}\nlayers: {a: [x]}\n"), "bad_qmk_info_json")
 

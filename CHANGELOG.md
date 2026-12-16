@@ -4,6 +4,18 @@ Each release has a `## <version>` heading matching `manifest.json` and the
 `v<version>` git tag. `scripts/release.sh` and the release workflow read the
 section under that heading as the GitHub release notes.
 
+## 0.2.3
+
+- Security: a small keymap YAML file can no longer make the bridge allocate
+  unbounded memory (marketplace review finding on #13889).
+  - `ortho_layout` checks its key count against the 256-key limit before
+    building any geometry and rejects larger layouts with `too_many_keys`;
+    negative `thumbs` are rejected.
+  - Layer rows are capped at 256 keys while they are flattened, so YAML
+    aliases that repeat a long row cannot expand a layer past the limit.
+  - Key legends are read only from scalar values, so aliases nested into a
+    legend are not expanded into text.
+
 ## 0.2.2
 
 - Fix unreadable panel text when the Omarchy bar is transparent. The panel

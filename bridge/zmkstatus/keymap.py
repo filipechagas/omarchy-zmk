@@ -34,18 +34,28 @@ class KeymapError(ValueError):
 
 
 def _text(value):
-    if value is None:
+    # Only scalars become text. YAML aliases let a small file nest containers
+    # exponentially deep, and str() would expand all of it.
+    if value is None or isinstance(value, (list, dict, set, tuple)):
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
-    return str(value)
+    try:
+        return str(value)
+    except ValueError:  # an integer past Python's digit limit
+        return ""
 
 
-def _flatten(keys):
+def _flatten(keys, limit=MAX_KEYS):
+    # Stop at the limit while copying: YAML aliases can repeat one long row
+    # many times, so the expanded list could be far larger than the file.
     rows = []
     for item in keys:
+        room = limit - len(rows)
+        if room <= 0:
+            break
         if isinstance(item, list):
-            rows.extend(item)
+            rows.extend(item[:room])
         else:
             rows.append(item)
     return rows
@@ -126,9 +136,17 @@ def ortho_geometry(spec):
     if isinstance(thumbs, str) or rows <= 0 or columns <= 0:
         raise KeymapError("unsupported_layout", "ortho_layout")
     thumbs = int(_number(thumbs, 0))
-    if spec.get("split"):
+    split = bool(spec.get("split"))
+    if thumbs < 0:
+        raise KeymapError("unsupported_layout", "ortho_layout")
+    # Check the size before building anything: the dimensions are only a few
+    # bytes in the file but decide how many keys get allocated.
+    count = 2 * (rows * columns + thumbs) if split else rows * columns
+    if count > MAX_KEYS:
+        raise KeymapError("too_many_keys", "ortho_layout exceeds %d keys" % MAX_KEYS)
+    if split:
         return split_grid(rows, columns, thumbs), "ortho-split"
-    return plain_grid(rows * columns, columns), "ortho"
+    return plain_grid(count, columns), "ortho"
 
 
 def qmk_geometry(info_path, layout_name):
