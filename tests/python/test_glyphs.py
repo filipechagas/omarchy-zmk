@@ -55,8 +55,14 @@ class FontTableTest(unittest.TestCase):
         fonts = [path for path in listing if path.lower().endswith(".ttf")]
         if not fonts:
             self.skipTest("no Nerd Font installed")
-        with open(sorted(fonts)[0], "rb") as handle:
-            table = glyphs.mdi_table_from_font(handle.read())
+        # Some patched fonts ship without glyph names; use the first that has them.
+        for path in sorted(fonts):
+            with open(path, "rb") as handle:
+                table = glyphs.mdi_table_from_font(handle.read())
+            if table:
+                break
+        else:
+            self.skipTest("no installed Nerd Font carries glyph names")
         self.assertEqual(table.get("keyboard"), 0xF030C)
 
 

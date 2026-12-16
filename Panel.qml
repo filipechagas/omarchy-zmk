@@ -28,6 +28,9 @@ Ui.Panel {
     readonly property int activeLayerTab: Model.activeLayerTab(status, layerTabs.length)
     readonly property double nowMs: hasService ? service.clockMs : Date.now()
 
+    // Popup content sits on the popup surface, not the bar: barForeground adapts
+    // to the wallpaper when the bar is transparent and can turn dark there.
+    readonly property color panelForeground: bar ? dynamicProperty(bar, "foreground") : Commons.Color.foreground
     readonly property var barFontFamily: dynamicProperty(bar, "fontFamily")
     readonly property string fontFamily: typeof barFontFamily === "string" ? barFontFamily : Commons.Style.fontFamily
     readonly property int captionFontSize: Commons.Style.fontToken("caption", Commons.Style.fontPx(0.833))
@@ -50,7 +53,7 @@ Ui.Panel {
             return Commons.Color.muted;
         if (tone === "accent")
             return Commons.Color.accent;
-        return root.barForeground;
+        return root.panelForeground;
     }
 
     function selectLayer(index) {
@@ -200,7 +203,7 @@ Ui.Panel {
                     Ui.PanelHero {
                         title: root.kbd.device ? root.kbd.device.name : "ZMK Keyboard"
                         meta: root.hasService ? Model.connectionText(root.kbd) : (root.serviceWaitExpired ? "Keyboard service unavailable" : "Keyboard service is starting")
-                        foreground: root.barForeground
+                        foreground: root.panelForeground
                         fontFamily: root.fontFamily
                         iconComponent: Component {
                             Item {
@@ -209,7 +212,7 @@ Ui.Panel {
                                 Accessible.ignored: true
 
                                 SplitKeyboardIcon {
-                                    ink: root.barForeground
+                                    ink: root.panelForeground
                                     scale: root.displayFontSize / width
                                     transformOrigin: Item.TopLeft
                                 }
@@ -230,7 +233,7 @@ Ui.Panel {
                     }
 
                     Ui.PanelSeparator {
-                        foreground: root.barForeground
+                        foreground: root.panelForeground
                         Accessible.ignored: true
                     }
 
@@ -240,7 +243,7 @@ Ui.Panel {
 
                         Ui.PanelSectionHeader {
                             text: "BATTERY"
-                            foreground: root.barForeground
+                            foreground: root.panelForeground
                             fontFamily: root.fontFamily
                         }
 
@@ -258,7 +261,7 @@ Ui.Panel {
                     }
 
                     Ui.PanelSeparator {
-                        foreground: root.barForeground
+                        foreground: root.panelForeground
                         Accessible.ignored: true
                     }
 
@@ -268,7 +271,7 @@ Ui.Panel {
 
                         Ui.PanelSectionHeader {
                             text: "CONNECTION"
-                            foreground: root.barForeground
+                            foreground: root.panelForeground
                             fontFamily: root.fontFamily
                         }
 
@@ -280,14 +283,14 @@ Ui.Panel {
                         InfoRow {
                             label: "Right half link"
                             value: Model.rightLinkText(root.kbd, root.nowMs)
-                            valueColor: root.kbd.right && root.kbd.right.connected === false ? Commons.Color.urgent : root.barForeground
+                            valueColor: root.kbd.right && root.kbd.right.connected === false ? Commons.Color.urgent : root.panelForeground
                         }
 
                         InfoRow {
                             visible: Model.capsWordVisible(root.kbd)
                             label: "Caps word"
                             value: Model.capsWordText(root.kbd)
-                            valueColor: root.status && root.status.capsWord ? Commons.Color.accent : root.barForeground
+                            valueColor: root.status && root.status.capsWord ? Commons.Color.accent : root.panelForeground
                         }
 
                         InfoRow {
@@ -297,7 +300,7 @@ Ui.Panel {
                     }
 
                     Ui.PanelSeparator {
-                        foreground: root.barForeground
+                        foreground: root.panelForeground
                         Accessible.ignored: true
                     }
 
@@ -307,7 +310,7 @@ Ui.Panel {
 
                         Ui.PanelSectionHeader {
                             text: "LAYERS"
-                            foreground: root.barForeground
+                            foreground: root.panelForeground
                             fontFamily: root.fontFamily
                         }
 
@@ -327,7 +330,7 @@ Ui.Panel {
                                     text: modelData.highest ? "● " + modelData.name : modelData.name
                                     bordered: true
                                     selected: root.viewedLayer === modelData.index
-                                    foreground: modelData.highest ? Commons.Color.accent : root.barForeground
+                                    foreground: modelData.highest ? Commons.Color.accent : root.panelForeground
                                     fontFamily: root.fontFamily
                                     fontSize: root.bodySmallFontSize
                                     tooltipText: modelData.highest ? "Active layer" : (modelData.active ? "Also active" : "")
@@ -397,7 +400,7 @@ Ui.Panel {
 
         required property string label
         required property string value
-        property color valueColor: root.barForeground
+        property color valueColor: root.panelForeground
         readonly property int columnSpacing: Commons.Style.space(8)
         readonly property bool stacked: Model.shouldStackInfoRow(width, infoLabel.implicitWidth, infoValue.implicitWidth, columnSpacing)
 
@@ -411,7 +414,7 @@ Ui.Panel {
             width: infoRow.stacked ? infoRow.width : Math.min(implicitWidth, Math.max(0, infoRow.width - infoRow.columnSpacing))
             text: infoRow.label
             textFormat: Text.PlainText
-            color: root.barForeground
+            color: root.panelForeground
             font.family: root.fontFamily
             font.pixelSize: root.bodyFontSize
             elide: Text.ElideRight
@@ -460,7 +463,7 @@ Ui.Panel {
             Text {
                 id: batteryLabel
                 text: batteryRow.label
-                color: root.barForeground
+                color: root.panelForeground
                 font.family: root.fontFamily
                 font.pixelSize: root.bodyFontSize
                 Accessible.ignored: true
@@ -557,7 +560,7 @@ Ui.Panel {
                     radius: Math.max(2, keyItem.unit * 0.12)
                     color: keyItem.kind === "held" ? Commons.Util.alpha(Commons.Color.accent, 0.3) : "transparent"
                     border.width: 1
-                    border.color: Commons.Util.alpha(root.barForeground, keyItem.kind === "trans" ? 0.12 : 0.3)
+                    border.color: Commons.Util.alpha(root.panelForeground, keyItem.kind === "trans" ? 0.12 : 0.3)
                 }
 
                 Text {
@@ -581,7 +584,7 @@ Ui.Panel {
                     text: keyItem.legend ? keyItem.legend.t : ""
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignHCenter
-                    color: keyItem.kind === "trans" ? Commons.Util.alpha(root.barForeground, 0.35) : (keyItem.kind === "held" ? Commons.Color.accent : root.barForeground)
+                    color: keyItem.kind === "trans" ? Commons.Util.alpha(root.panelForeground, 0.35) : (keyItem.kind === "held" ? Commons.Color.accent : root.panelForeground)
                     font.family: root.fontFamily
                     font.pixelSize: Math.max(8, keyItem.unit * (keyItem.legend && keyItem.legend.glyph ? 0.36 : 0.28))
                     fontSizeMode: Text.HorizontalFit

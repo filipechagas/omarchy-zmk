@@ -4,6 +4,14 @@ Each release has a `## <version>` heading matching `manifest.json` and the
 `v<version>` git tag. `scripts/release.sh` and the release workflow read the
 section under that heading as the GitHub release notes.
 
+## 0.2.2
+
+- Fix unreadable panel text when the Omarchy bar is transparent. The panel
+  took its text color from the bar's wallpaper-adaptive foreground, which
+  turns dark over a light wallpaper while the panel keeps its dark surface.
+  Panel content now uses the theme foreground, as Omarchy's built-in panels
+  do; the bar icon still follows the wallpaper.
+
 ## 0.2.1
 
 - The panel header uses the same split-keyboard icon as the bar instead of
